@@ -38,3 +38,103 @@ These are the available consumer types:
 - **ReplayConsumer**: executes all the batches from the captured workload to a target machine
 
 - **WorkloadFileWriterConsumer**: writes all the events to a target file, so that it can be later used as a source for a replay or for workload analysis.
+
+### Command line switches
+
+SqlWorkload accepts two command line switches:
+
+`--Log` Path to the log file
+
+`--File` Path to the `.JSON` configuration file
+
+In fact, SqlWorkload supports a multitude of parameters and specifying them all in the command line can become really tedious. For this reason, SqlWorkload supports `.JSON` configuration files.
+
+A typical `.JSON` file looks like this:
+
+```TEXT
+{
+    // This section is fixed
+    "Controller": {
+
+        // The Listener section describes how to capture the events
+        "Listener":
+        {
+            // The main parameter here is the class type of the Listener
+            // At the moment, three Listener types are supported
+            // - ExtendedEventsWorkloadListener
+            // - SqlTraceWorkloadListener
+            // - ProfilerWorkloadListener
+            "__type": "ExtendedEventsWorkloadListener",
+
+            // For each Listener type you can supply your own script
+            // to customize the SqlTrace definition or the XE session
+            // definition. If you omit this parameter, the default
+            // definition will be used, which is fine 99% of the time.
+            "Source": "Listener\\ExtendedEvents\\sqlworkload.sql",
+
+            // The ConnectionInfo describes how to connect the Listener
+            "ConnectionInfo":
+            {
+                "ServerName": "SQLDEMO\\SQL2014",
+                // If you omit the UserName/Password, Windows authentication
+                // will be used
+                "UserName": "sa",
+                "Password": "P4$$w0rd!"
+            },
+
+            // Filters for the workload
+            // These are not mandatory, you can omit them
+            // if you don't need to filter.
+            // Prepend the '^' character to exclude the value
+            "DatabaseFilter": "DS3",
+            "ApplicationFilter" : "SomeAppName",
+            "HostFilter" : "MyComputer",
+            "LoginFilter": "sa"
+        },
+
+        // This section contains the list of the consumers
+        // The list can contain 0 to N consumers of different types
+        "Consumers":
+        [
+            {
+                // This is the type of the consumer
+                // Three types are available at the moment:
+                // - ReplayConsumer
+                // - AnalysisConsumer
+                // - WorkloadFileWriterConsumer
+                "__type": "ReplayConsumer",
+
+                // The same considerations for ConnectionInfo
+                // valid for the Listener apply here as well
+                "ConnectionInfo":
+                {
+                    "ServerName": "SQLDEMO\\SQL2016",
+                    "DatabaseName": "DS3",
+                    "UserName": "sa",
+                    "Password": "P4$$w0rd!"
+                }
+            },
+            {
+                // Here is another example with the AnalysisConsumer
+                "__type": "AnalysisConsumer",
+
+                // ConnectionInfo
+                "ConnectionInfo": 
+                {
+                    "ServerName": "SQLDEMO\\SQL2016",
+                    "DatabaseName": "DS3",
+                    // This "SchemaName" parameter is important, because it 
+                    // decides where the analysis data is written to
+                    "SchemaName": "baseline",
+                    "UserName": "sa",
+                    "Password": "P4$$w0rd!"
+                },
+
+                // This decides how often the metrics are aggregated and 
+                // written to the target database
+                "UploadIntervalSeconds": 60
+            }
+        ]
+    }
+}
+```
