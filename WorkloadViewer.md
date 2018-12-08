@@ -37,7 +37,7 @@ The three charts in the "Workload" tab show an overview of the workload analysis
 
 This tab displays information about the queries and how they relate to the workload. For a single workload analysis, it shows the most expensive queries. When comparing two workloads, it can be used to identify query regressions.
 
-![SqlWorkload regressed queries](./Images/SqlWorkload-Queries.png "RegressedQueries")
+![SqlWorkload regressed queries](./Images/WorkloadViewer-Queries.png "RegressedQueries")
 
 ### Query Details
 
