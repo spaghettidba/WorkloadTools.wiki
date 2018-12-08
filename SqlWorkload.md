@@ -6,7 +6,7 @@ The main concepts in SqlWorkload are two: **Listeners** and **Consumers**.
 
 Listeners allow SqlWorkload to capture workload events from a source and publish them to a list of consumers. An instance of SqlWorkload can make use of a single listener, but it can publish the events to multiple consumers at the same time.
 
-![SqlWorkload Architecture](./SqlWorkload-Architecture.png)
+![SqlWorkload Architecture](./Images/SqlWorkload-Architecture.png)
 
 ## Listener types
 
