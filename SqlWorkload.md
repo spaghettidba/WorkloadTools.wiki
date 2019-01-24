@@ -189,7 +189,7 @@ The `ExtendedEventsWorkloadListener` reads the events from an Extended Events se
 The first type reads the events directly from the stream of the XE session, using the streaming API. This type is the default when working with on-premises instances of SQL Server and whenever the property `FileTargetPath` is not set. 
 
 The second type reads the events from a file target in an incremental manner, keeping track of the last rollover file visited and the offset inside the file. The events are read using the function `sys.fn_xe_file_target_read_file`, which is notoriously CPU intensive, even if specifying which file to read from and the offset inside the file can contribute taming the hunger for CPU cycles of this function. 
-This type of ExtendedEventsWorkloadListener is the default for Azure SqlDatabase and whenever the porperty `FileTargetPath` is set.
+This type of ExtendedEventsWorkloadListener is the default for Azure SqlDatabase and whenever the property `FileTargetPath` is set.
 
 **Available properties:**
 
@@ -260,3 +260,124 @@ These are the available consumer types:
 - **WorkloadFileWriterConsumer**: writes all the events to a target file, so that it can be later used as a source for a replay or for workload analysis.
 
 ## Consumer types details
+
+### **AnalysisConsumer**
+
+This consumer type takes care of normalizing queries and aggregating the performance data (reads, writes, cpu, duration, number of executions) for each normalized query inside an interval.
+
+Intervals are defined by the property `UploadIntervalSeconds`, which controls how often the normalized queries and their performance data are aggregated and written to the destination database. 
+
+**Query normalization** consists in replacing all literals with placeholders, in order to aggregate performance metrics for queries that are not identical, but differ only on the literal values. This happens a lot with ad-hoc workloads, especially when the application fails to parameterize correctly.
+
+Here is an example:
+
+```sql
+-- Query 1: 
+-- reads: 112, writes: 0, cpu: 8, duration: 32 
+SELECT Id FROM Customers WHERE Name LIKE 'Constructions%'
+
+-- Query 2:
+-- reads: 118, writes: 0, cpu: 9, duration: 33
+SELECT Id FROM Customers WHERE Name LIKE 'Financial%'
+
+-- Query 3:
+-- reads: 126, writes: 0, cpu: 11, duration: 38
+SELECT Id FROM Customers WHERE Name LIKE 'Consulting%'
+```
+
+If we replace the literal values with a placeholder, we can consider all three queries as if they were the same:
+
+```sql
+-- Normalized Query
+-- avg reads: 118, avg writes: 0, avg cpu: 9, avg duration: 34
+SELECT Id FROM Customers WHERE Name LIKE {STR}
+```
+
+The syntax for placeholders and the rules for normalization are the same found in [ClearTrace](https://www.scalesql.com/cleartrace/), so if you know that tool and are used to its way of normalizing queries, this will not be a new concept for you.
+
+AnalysisConsumer also takes care of calculating a query hash based on the text of the normalized query. The hashing algorithm is different from the one used by SQL Server internally (it is not documented) and produces a 64 bit integer number (`bigint` if you prefer). This query hash can be used to aggregate the performance data inside each interval and correlate with other intervals.
+
+Every `UploadIntervalSeconds`, the data gets written to the analysis database. The schema of the analysis database [can be found here](https://github.com/spaghettidba/WorkloadTools/blob/master/WorkloadTools/Consumer/Analysis/DatabaseSchema.sql). Basically, for each benchmark that we capture, we use a different schema in the same analysis database or in a different database. Each schema will contain all the tables that hold the benchmark data and we can point the analysis tools provided with WorkloadTools (WorkloadViewer and the PowerBI dashboard) to those schemas, in order to compare different benchmarks.
+
+The AnalysisConsumer does not extract performance data only from the normalized queries, but it also reads additional performance metrics from the listener, such as performance counters and wait statistics. These metrics are written to the analysis database too, using the same logic of aggregation based on intervals.
+
+**Available properties:**
+
+- `SqlConnectionInfo ConnectionInfo`  
+    Describes how to connect to the SQL Server instance where you want to write the analysis data.  
+    The `SqlConnectionInfo` object is comprised of many attributes:  
+    - `string ServerName`  
+        Name of the server to connect to
+    - `string DatabaseName`  
+        Name of the database to open
+    - `string SchemaName`  
+        Name of the schema to which database objects (tables) are written.
+    - `[string UserName]`  
+        User Name to connect to the database using SQL Server authentication. When omimtted or when `UseIntegratedSecurity` is set to `True`, Windows authentication is used instead.
+    - `[string Password]`  
+        Password to authenticate to the SQL Server instance. Ignored when using Windows authentication
+    - `[bool UseWindowsAuthentication]`  
+        Instructs SqlWorkload to use Windows authentication when connecting to the database server. Is implicitly set to `True` when `UserName` is not set.
+    - `[string ApplicationName]`  
+        Application Name to use when connecting to the database server.  
+- `int UploadIntervalSeconds`  
+    Controls how often the performance data is aggregated and written to disk. There is no default for this property: choose wisely what is best in your environment. It could vary wildly, from 60 seconds to 3600 seconds: just keep in mind that the individual events are kept in memory until the moment they are aggregated and written to the analysis database. If you have a very busy workload, writing to the analysis database more often (every 60 seconds, for instance) does not only give a more accurate description of the workload itself, but it also allows using less memory to store the events before the aggregation occurs.
+- `[int MaximumWriteRetries]`  
+    Number of retries when writing to the analysis database. SqlWorkload will stop trying to write the analysis data for the current interval when this number of retries is exceeded.
+- `[bool SqlNormalizerTruncateTo4000 = false]`  
+    When true, truncates the normalized query text at 4000 characters.
+- `[bool SqlNormalizerTruncateTo1024 = false]`  
+    When true, truncates the normalized query text at 1024 characters.
+
+### **ReplayConsumer**
+
+This consumer type takes the events received from the listener and replays them to a target database.
+
+It uses multiple threads to execute the replay, one thread for each SPID found in the source workload. Each SPID is assigned to a `ReplayWorker`, that runs in its own thread and replays all the events for the source SPID.
+
+**Available properties:**
+
+- `SqlConnectionInfo ConnectionInfo`  
+    Describes how to connect to the SQL Server instance where you want to replay the workload.
+    The `SqlConnectionInfo` object is comprised of many attributes:  
+    - `string ServerName`  
+        Name of the server to connect to
+    - `string DatabaseName`  
+        Name of the database to open
+    - `[string UserName]`  
+        User Name to connect to the database using SQL Server authentication. When omimtted or when `UseIntegratedSecurity` is set to `True`, Windows authentication is used instead.
+    - `[string Password]`  
+        Password to authenticate to the SQL Server instance. Ignored when using Windows authentication
+    - `[bool UseWindowsAuthentication]`  
+        Instructs SqlWorkload to use Windows authentication when connecting to the database server. Is implicitly set to `True` when `UserName` is not set.
+    - `[string ApplicationName]`  
+        Application Name to use when connecting to the database server. When not specified, the default is "`SqlWorkload`", but it can be set to mimic the original application name.
+- `[bool DisplayWorkerStats = true]`  
+    Controls whether status information get written to the output and log at regular intervals. The messages look like this:
+    ```text
+    Worker [##] - ## commands executed.
+    Worker [##] - ## commands pending.
+    Worker [##] - ## commands per second.
+    ```
+- `[bool ConsumeResults = true]`  
+    Controls whether the result sets of the queries get consumed or discarded. This is particularly important when the application reads a lot of rows or columns for each command (ORMs anyone?) and the time it takes to move that data form the server to the client is a non negligible part of the overall duration of the queries.  
+    Another scenario where turning on this setting is useful is when the target database resides on a different network from the application (example: you want to move the database to the cloud but keep the application on-premises). In those cases, the network latency is a crucial aspect of the migration and has to be taken into account thoroughly.
+- `[bool QueryTimeoutSeconds = 30]`  
+    Query timeout, in seconds. When exceeded, queries will be recorded as failed.
+- `[int WorkerStatsCommandCount = 200]`  
+    Used in conjunction with `DisplayWorkerStats`: the statistics are displayed (if activated) after replaying the number of commands specified by this property.
+- `[bool MimicApplicationName = false]`  
+    If set to true, tries to replay the events to the target database using the same application name captured by the listener. When set to false, `SqlWorkload` will be used instead.
+
+### **WorkloadFileWriterConsumer**
+
+This consumer type writes all the events received from the listener to a workload file, that can be used as a source for a `FileWorkloadListener` at a later moment.
+
+The workload file is a SqLite database that contains a table with all the events captured from the listener. Additional tables are available for storing the performance counters and the wait stats captured by the listener.
+
+**Available properties:**
+
+- `string OutputFile`  
+    Path to the output file. If the file exists, it will be reused and the new events appended to it.
+- `[string CACHE_SIZE = 1000]`  
+    Size of the in-memory cache that holds the events temporarily before flushing them to the output file.
