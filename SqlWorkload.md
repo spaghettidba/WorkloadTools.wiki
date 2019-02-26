@@ -181,6 +181,8 @@ All listener types inherit from this abstract class. It contains the definition 
     Fiter to appy to the Login Name field.
 - `[int StatsCollectionIntervalSeconds  = 60]`  
     Listeners can collect performance metrics (performance counters and wait statistics) while collecting execution events. This property controls how often those metrics are collected. The default is 60 seconds.
+- `[int TimeoutMinutes  = 0]`  
+    Defines how long the capture needs to last before shutting it down. When set to 0, it captures indefinitely.
 
 ### **ExtendedEventsWorkloadListener**
 
