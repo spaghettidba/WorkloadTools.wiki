@@ -13,3 +13,12 @@ WorkloadTools includes multiple tools. Please make sure to check the documentati
 - [**ConvertWorkload**](./ConvertWorkload) is a command line tool to convert workloads catpured with trace and extended events files to the file format of WorkloadTools.
 
 - [**WorkloadWizard**](./WorkloadWizard) is a GUI tool to start the most common activities with WorkloadTools. It helps you set up your collection, replay or analysis tasks easily.
+
+## Installations
+
+Download the setup kit for the latest release from the [releases page of the project](https://github.com/spaghettidba/WorkloadTools/releases/latest). 
+
+You have two separate setup kits for x86 and x64, depending on the architecture you're on. Except for very rare corner cases, you probably want to download the x64 setup kit.
+
+Please note that Windows will try to prevent you from running the setup kit, as it is not signed with a certificate. I am sory about this inconvenience and I will try to fix it the future (developer certificates are expensive). In the meantime, you will have to work around it.
+
