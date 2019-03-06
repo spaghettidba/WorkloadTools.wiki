@@ -14,7 +14,7 @@ WorkloadTools includes multiple tools. Please make sure to check the documentati
 
 - [**WorkloadWizard**](./WorkloadWizard) is a GUI tool to start the most common activities with WorkloadTools. It helps you set up your collection, replay or analysis tasks easily.
 
-## Installations
+## Installation
 
 Download the setup kit for the latest release from the [releases page of the project](https://github.com/spaghettidba/WorkloadTools/releases/latest). 
 
@@ -22,3 +22,12 @@ You have two separate setup kits for x86 and x64, depending on the architecture 
 
 Please note that Windows will try to prevent you from running the setup kit, as it is not signed with a certificate. I am sory about this inconvenience and I will try to fix it the future (developer certificates are expensive). In the meantime, you will have to work around it.
 
+When you run the setup kit, Windows will tell you that it "protected your computer". CLick on "More info":
+
+![Windows SmartScreen](./Images/smartscreen1.png)
+
+On the next page, click on "Run Anyway":
+
+![Windows SmartScreen](./Images/smartscreen2.png)
+
+The setup kit won't ask for any parameters and will install directly to your Program Files folder. There won't be any shortcuts created in the Windows menu, but you can run the executable files directly from the installation folder.
