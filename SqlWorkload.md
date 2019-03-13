@@ -20,7 +20,7 @@ In fact, SqlWorkload supports a multitude of parameters and specifying them all 
 
 A typical `.JSON` file looks like this:
 
-```TEXT
+```javascript
 {
     // This section is fixed
     "Controller": {
