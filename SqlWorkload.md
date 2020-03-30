@@ -244,10 +244,6 @@ This listener type uses a server-side trace to capture the events. Instead of re
     Size in MB of the trace rollover files
 - `[int TraceRolloverCount = 30]`
     Maximum number of trace rollover files
-- `[int TraceIntervalSeconds = 10]`
-    Number of seconds to wait before querying the trace again when `fn_trace_gettable` returns a number of new results < `TraceRowsSleepThreshold`.
-- `[int TraceRowsSleepThreshold = 5000]`
-    Number of new rows read from the trace files which controls whether the listener will have to wait `TraceIntervalSeconds` before querying again.
 
 ## Consumer Types
 
@@ -347,7 +343,7 @@ It uses multiple threads to execute the replay, one thread for each SPID found i
     - `string DatabaseName`  
         Name of the database to open
     - `[string UserName]`  
-        User Name to connect to the database using SQL Server authentication. When omimtted or when `UseIntegratedSecurity` is set to `True`, Windows authentication is used instead.
+        User Name to connect to the database using SQL Server authentication. When omitted or when `UseIntegratedSecurity` is set to `True`, Windows authentication is used instead.
     - `[string Password]`  
         Password to authenticate to the SQL Server instance. Ignored when using Windows authentication
     - `[bool UseWindowsAuthentication]`  
@@ -366,10 +362,12 @@ It uses multiple threads to execute the replay, one thread for each SPID found i
     Another scenario where turning on this setting is useful is when the target database resides on a different network from the application (example: you want to move the database to the cloud but keep the application on-premises). In those cases, the network latency is a crucial aspect of the migration and has to be taken into account thoroughly.
 - `[bool QueryTimeoutSeconds = 30]`  
     Query timeout, in seconds. When exceeded, queries will be recorded as failed.
-- `[int WorkerStatsCommandCount = 200]`  
+- `[int WorkerStatsCommandCount = 1000]`  
     Used in conjunction with `DisplayWorkerStats`: the statistics are displayed (if activated) after replaying the number of commands specified by this property.
 - `[bool MimicApplicationName = false]`  
     If set to true, tries to replay the events to the target database using the same application name captured by the listener. When set to false, `SqlWorkload` will be used instead.
+- `[Dictionary<string,string> DatabaseMap]`  
+    When populated, it can redirect the commands from the original database to a database of your choice. Add to the dictionary one entry for each database to redirect.
 
 ### **WorkloadFileWriterConsumer**
 
