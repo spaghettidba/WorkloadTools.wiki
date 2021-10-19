@@ -350,6 +350,8 @@ It uses multiple threads to execute the replay, one thread for each SPID found i
         Instructs SqlWorkload to use Windows authentication when connecting to the database server. Is implicitly set to `True` when `UserName` is not set.
     - `[string ApplicationName]`  
         Application Name to use when connecting to the database server. When not specified, the default is "`SqlWorkload`", but it can be set to mimic the original application name.
+    - `[string MaxPoolSize]`  
+        Maximum size of the [connection pool](https://docs.microsoft.com/en-us/dotnet/framework/data/adonet/sql-server-connection-pooling) to the database. The default is 500.
 - `[bool DisplayWorkerStats = true]`  
     Controls whether status information get written to the output and log at regular intervals. The messages look like this:
     ```text
