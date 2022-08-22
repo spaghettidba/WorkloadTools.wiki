@@ -10,7 +10,7 @@ WorkloadTools includes multiple tools. Please make sure to check the documentati
 
 - [**WorkloadViewer**](./WorkloadViewer) is a GUI tool to analyze and compare workloads visually.
 
-- [**ConvertWorkload**](./ConvertWorkload) is a command line tool to convert workloads catpured with trace and extended events files to the file format of WorkloadTools.
+- [**ConvertWorkload**](./ConvertWorkload) is a command line tool to convert workloads captured with trace and extended events files to the file format of WorkloadTools.
 
 - [**WorkloadWizard**](./WorkloadWizard) is a GUI tool to start the most common activities with WorkloadTools. It helps you set up your collection, replay or analysis tasks easily.
 
