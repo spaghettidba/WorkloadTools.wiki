@@ -14,6 +14,11 @@ WorkloadTools includes multiple tools. Please make sure to check the documentati
 
 - [**WorkloadWizard**](./WorkloadWizard) is a GUI tool to start the most common activities with WorkloadTools. It helps you set up your collection, replay or analysis tasks easily.
 
+## Supported OS and specs
+
+Currently, WorkloadTools can run only on Windows. There are x86 and x64 versions of the software.
+The specs of the target machine depend on the size of the workload. For a small workload, a tiny VM could do. For a big workload you might need more CPU, RAM and disk. In particular, capturing and processing a very intensive workload requires enough disk space to accommodate the queue of the events to be processed.
+
 ## Installation
 
 Download the setup kit for the latest release from the [releases page of the project](https://github.com/spaghettidba/WorkloadTools/releases/latest). 
